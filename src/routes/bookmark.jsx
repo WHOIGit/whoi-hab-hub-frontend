@@ -12,6 +12,8 @@ import {
 } from "../features/data-layers/dataLayersSlice";
 import { setAllSpeciesVisibility } from "../features/hab-species/habSpeciesSlice";
 import { setAllFeatures } from "../features/hab-map/habMapDataSlice";
+import { changeAgreement } from "../features/agreement-filter/agreementFilterSlice";
+import { AGREEMENT_OPTIONS } from "../Constants";
 
 export default function Bookmark() {
   const params = useParams();
@@ -60,6 +62,12 @@ export default function Bookmark() {
           value: bookmarkData.maxMean,
         };
         dispatch(changeMaxMean(maxMeanPayload));
+
+        // set Classifier Agreement. Bookmarks saved before this filter
+        // existed have no value, so the slice keeps its own default
+        if (AGREEMENT_OPTIONS.includes(bookmarkData.agreement)) {
+          dispatch(changeAgreement({ value: bookmarkData.agreement }));
+        }
 
         // set Active Features
         const featurePayload = bookmarkData.activeFeatures;

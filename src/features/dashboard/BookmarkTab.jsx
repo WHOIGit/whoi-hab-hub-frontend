@@ -26,6 +26,7 @@ import {
   selectMaxMeanOption,
 } from "../data-layers/dataLayersSlice";
 import { selectActiveFeatues } from "../hab-map/habMapDataSlice";
+import { selectAgreementOption } from "../agreement-filter/agreementFilterSlice";
 
 const StyledListItem = styled(ListItem)({
   paddingLeft: 0,
@@ -43,6 +44,7 @@ export default function BookmarkTab() {
   const visibleSpecies = useSelector(selectVisibleSpecies);
   const visibleLayers = useSelector(selectVisibleLayers);
   const showMaxMean = useSelector(selectMaxMeanOption);
+  const agreement = useSelector(selectAgreementOption);
   const activeFeatures = useSelector(selectActiveFeatues);
   const habMapData = useSelector((state) => state.habMapData);
   const [bookmarks, setBookmarks] = useState([]);
@@ -78,6 +80,7 @@ export default function BookmarkTab() {
       seasonal: dateFilter.seasonal.toString(),
       excludeMonthRange: dateFilter.excludeMonthRange.toString(),
       maxMean: showMaxMean,
+      agreement: agreement,
       activeFeatures: activeFeatures,
       relativeDateRange: relativeDateRange,
     };
@@ -237,6 +240,12 @@ export default function BookmarkTab() {
             <Typography variant="body2" display="block">
               Data Type:{" "}
               {showMaxMean.charAt(0).toUpperCase() + showMaxMean.slice(1)}
+            </Typography>
+          </StyledListItem>
+          <StyledListItem>
+            <Typography variant="body2" display="block">
+              Classifier Agreement:{" "}
+              {agreement.charAt(0).toUpperCase() + agreement.slice(1)}
             </Typography>
           </StyledListItem>
           <StyledListItem>
