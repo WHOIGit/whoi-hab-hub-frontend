@@ -25,7 +25,10 @@ import {
   selectVisibleLayers,
   selectMaxMeanOption,
 } from "../data-layers/dataLayersSlice";
-import { selectActiveFeatues } from "../hab-map/habMapDataSlice";
+import {
+  selectActiveFeatues,
+  selectMapBounds,
+} from "../hab-map/habMapDataSlice";
 import { selectAgreementOption } from "../agreement-filter/agreementFilterSlice";
 
 const StyledListItem = styled(ListItem)({
@@ -37,7 +40,15 @@ const StyledDivider = styled(Divider)(({ theme }) => ({
   marginBottom: theme.spacing(1),
 }));
 
+// eslint-disable-next-line no-undef
+const API_URL = import.meta.env.VITE_API_URL;
+
 const defaultTooltipText = "Copy to Clipboard";
+
+// the exact map corners are saved, but only a readable form is shown
+function formatCorner([longitude, latitude]) {
+  return `${longitude.toFixed(3)}, ${latitude.toFixed(3)}`;
+}
 
 export default function BookmarkTab() {
   const dateFilter = useSelector((state) => state.dateFilter);
@@ -46,6 +57,7 @@ export default function BookmarkTab() {
   const showMaxMean = useSelector(selectMaxMeanOption);
   const agreement = useSelector(selectAgreementOption);
   const activeFeatures = useSelector(selectActiveFeatues);
+  const { bboxSw, bboxNe } = useSelector(selectMapBounds);
   const habMapData = useSelector((state) => state.habMapData);
   const [bookmarks, setBookmarks] = useState([]);
   const [tooltipText, setTooltipText] = useState(defaultTooltipText);
@@ -82,6 +94,8 @@ export default function BookmarkTab() {
       maxMean: showMaxMean,
       agreement: agreement,
       activeFeatures: activeFeatures,
+      bboxSw: bboxSw,
+      bboxNe: bboxNe,
       relativeDateRange: relativeDateRange,
     };
 
@@ -93,8 +107,15 @@ export default function BookmarkTab() {
       console.log(res.request.responseURL);
       let data = JSON.parse(res.request.response);
       console.log(data);
-      let url = `${window.location.protocol}//${window.location.hostname}/bookmark/${data.id}/`;
-      setBookmarks([url, ...bookmarks]);
+      const bookmark = {
+        id: data.id,
+        mapUrl: `${window.location.protocol}//${window.location.hostname}/bookmark/${data.id}/`,
+        // the IFCB Bins the map view covers, from the API itself. The bookmark
+        // id stands in for the date, species, agreement and bounding box
+        // filters, so the link needs nothing else
+        dataUrl: `${API_URL}api/v2/ifcb-bins/?bookmark=${data.id}`,
+      };
+      setBookmarks([bookmark, ...bookmarks]);
       setIsLoaded(true);
     } catch (error) {
       console.log(error.response);
@@ -108,6 +129,45 @@ export default function BookmarkTab() {
     setTooltipText("Copied!");
   }
 
+  // one row of the saved bookmark list: the link, what it opens, and a button
+  // to copy it
+  function renderBookmarkLink(label, url) {
+    return (
+      <StyledListItem component="a" href={url} target="_blank">
+        <ListItemText
+          sx={{ color: (theme) => theme.palette.primary.main, pr: 4 }}
+          primary={url}
+          secondary={label}
+          slotProps={{
+            primary: { sx: { wordBreak: "break-all" } },
+            secondary: { variant: "caption" },
+          }}
+        />
+        <ListItemSecondaryAction>
+          <Tooltip
+            title={tooltipText}
+            slotProps={{
+              popper: { sx: { zIndex: 9999 } },
+            }}
+            onClose={() => setTooltipText(defaultTooltipText)}
+          >
+            <IconButton
+              edge="end"
+              aria-label={`copy ${label}`}
+              onClick={(event) => {
+                // the row itself is a link, so copying must not follow it
+                event.preventDefault();
+                handleCopyUrl(url);
+              }}
+            >
+              <FileCopy />
+            </IconButton>
+          </Tooltip>
+        </ListItemSecondaryAction>
+      </StyledListItem>
+    );
+  }
+
   return (
     <>
       <Box sx={{ p: 2 }}>
@@ -118,6 +178,11 @@ export default function BookmarkTab() {
         <Typography variant="body2" display="block" gutterBottom>
           If you want to save your current map settings, you can use this
           feature to create a unique bookmarkable link.
+        </Typography>
+
+        <Typography variant="body2" display="block" gutterBottom>
+          Each bookmark also comes with an API link that returns the IFCB Bin
+          data for that saved map view.
         </Typography>
 
         <StyledDivider />
@@ -141,35 +206,11 @@ export default function BookmarkTab() {
             </Typography>
 
             <List dense={true}>
-              {bookmarks.map((item, index) => (
-                <StyledListItem
-                  key={index}
-                  component="a"
-                  href={item}
-                  target="_blank"
-                >
-                  <ListItemText
-                    sx={{ color: (theme) => theme.palette.primary.main }}
-                    primary={item}
-                  />
-                  <ListItemSecondaryAction>
-                    <Tooltip
-                      title={tooltipText}
-                      slotProps={{
-                        popper: { sx: { zIndex: 9999 } },
-                      }}
-                      onClose={() => setTooltipText(defaultTooltipText)}
-                    >
-                      <IconButton
-                        edge="end"
-                        aria-label="copy link"
-                        onClick={() => handleCopyUrl(item)}
-                      >
-                        <FileCopy />
-                      </IconButton>
-                    </Tooltip>
-                  </ListItemSecondaryAction>
-                </StyledListItem>
+              {bookmarks.map((bookmark) => (
+                <React.Fragment key={bookmark.id}>
+                  {renderBookmarkLink("Map view", bookmark.mapUrl)}
+                  {renderBookmarkLink("IFCB Bin data (API)", bookmark.dataUrl)}
+                </React.Fragment>
               ))}
             </List>
           </div>
@@ -271,6 +312,14 @@ export default function BookmarkTab() {
           <StyledListItem>
             <Typography variant="body2" display="block">
               Longitude: {Math.round(habMapData.longitude * 10000) / 10000}
+            </Typography>
+          </StyledListItem>
+          <StyledListItem>
+            <Typography variant="body2" display="block">
+              Map Bounds:{" "}
+              {bboxSw && bboxNe
+                ? `SW ${formatCorner(bboxSw)} / NE ${formatCorner(bboxNe)}`
+                : "Not available"}
             </Typography>
           </StyledListItem>
           <StyledListItem>

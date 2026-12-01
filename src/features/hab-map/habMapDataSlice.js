@@ -26,6 +26,10 @@ const initialState = {
   latitude: MAP_LATITUDE,
   longitude: MAP_LONGITUDE,
   zoom: 5,
+  // the geographic corners of the area on screen, as [longitude, latitude].
+  // Only known once the map has rendered, so they start out empty
+  bboxSw: null,
+  bboxNe: null,
   activeFeatures: [],
   // Spatial Grid square the user is pointing at, and the ones they clicked to
   // keep highlighted. Each holds { geohash, longitude, latitude } and the
@@ -42,6 +46,12 @@ export const habMapDataSlice = createSlice({
       state.latitude = action.payload.latitude;
       state.longitude = action.payload.longitude;
       state.zoom = action.payload.zoom;
+      // the corners come from the map itself, so they are missing on any
+      // dispatch made before it has rendered
+      if (action.payload.bboxSw && action.payload.bboxNe) {
+        state.bboxSw = action.payload.bboxSw;
+        state.bboxNe = action.payload.bboxNe;
+      }
     },
     addFeature(state, action) {
       // the data windows are keyed by feature id, so a feature that already has
@@ -121,6 +131,14 @@ export const {
 export default habMapDataSlice.reducer;
 
 // Selector functions
+// return the geographic corners of the area currently on screen. Memoized so
+// the pair keeps one identity until the map actually moves
+export const selectMapBounds = createSelector(
+  (state) => state.habMapData.bboxSw,
+  (state) => state.habMapData.bboxNe,
+  (bboxSw, bboxNe) => ({ bboxSw, bboxNe })
+);
+
 // return all active features
 export const selectActiveFeatues = (state) => state.habMapData.activeFeatures;
 

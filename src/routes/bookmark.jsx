@@ -15,6 +15,16 @@ import { setAllFeatures } from "../features/hab-map/habMapDataSlice";
 import { changeAgreement } from "../features/agreement-filter/agreementFilterSlice";
 import { AGREEMENT_OPTIONS } from "../Constants";
 
+// a saved map corner, as [longitude, latitude]. Bookmarks made before the
+// corners were saved have none, and the map falls back to the center point
+function parseCorner(corner) {
+  if (!Array.isArray(corner) || corner.length !== 2) {
+    return null;
+  }
+  const point = corner.map((value) => parseFloat(value));
+  return point.every((value) => Number.isFinite(value)) ? point : null;
+}
+
 export default function Bookmark() {
   const params = useParams();
   const bookmarkId = params.bookmarkId;
@@ -73,7 +83,8 @@ export default function Bookmark() {
         const featurePayload = bookmarkData.activeFeatures;
         dispatch(setAllFeatures(featurePayload));
 
-        // set Map Viewport
+        // set Map Viewport. The center point and zoom are what older
+        // bookmarks hold, and are the fallback for the rest
         const viewport = {
           latitude: parseFloat(bookmarkData.latitude),
           longitude: parseFloat(bookmarkData.longitude),
@@ -81,6 +92,13 @@ export default function Bookmark() {
           width: "100%",
           height: "100vh",
         };
+        // a bookmark saved with the map corners is restored as the area it
+        // covered, so it frames the same water on any window size
+        const bboxSw = parseCorner(bookmarkData.bboxSw);
+        const bboxNe = parseCorner(bookmarkData.bboxNe);
+        if (bboxSw && bboxNe) {
+          viewport.bounds = [bboxSw, bboxNe];
+        }
         setViewport(viewport);
       } catch (error) {
         console.log(error.response);

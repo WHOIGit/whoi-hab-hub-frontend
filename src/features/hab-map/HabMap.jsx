@@ -83,9 +83,20 @@ export default function HabMap({ bookmarkViewport }) {
 
   useEffect(() => {
     if (bookmarkViewport) {
-      setViewport(bookmarkViewport);
+      // the corners are not view state, they are applied with fitBounds once
+      // the map has rendered and can measure itself
+      // eslint-disable-next-line no-unused-vars
+      const { bounds, ...viewState } = bookmarkViewport;
+      setViewport(viewState);
     }
   }, [bookmarkViewport]);
+
+  // the map is controlled by the viewport state, so its own transform still
+  // holds the previous view while an onMove handler runs. Reading the corners
+  // after the move has rendered keeps them in step with the center point
+  useEffect(() => {
+    dispatchHabMapChanges(viewport);
+  }, [viewport]);
 
   useEffect(() => {
     const newFeatures = features.filter((feature) =>
@@ -109,12 +120,45 @@ export default function HabMap({ bookmarkViewport }) {
     }
   }, [mapBounds]);
  */
+  // the geographic corners of the area on screen, as [longitude, latitude].
+  // A bookmark saves these so the view can be restored as the area it covered,
+  // not just the center point and zoom it was rendered at
+  const getMapBounds = () => {
+    const bounds = mapRef.current?.getBounds();
+    if (!bounds) {
+      return {};
+    }
+    // the exact corners, unrounded and unwrapped. The API normalizes any
+    // longitude past 180 itself, and rounding here would shrink the box
+    return {
+      bboxSw: [bounds.getWest(), bounds.getSouth()],
+      bboxNe: [bounds.getEast(), bounds.getNorth()],
+    };
+  };
+
+  // frame a bookmark on the area it was saved covering, instead of re-deriving
+  // that area from its center point and zoom at whatever size this window is.
+  // Returns false when there is nothing to fit, so the caller can fall back
+  const fitBookmarkBounds = () => {
+    if (!bookmarkViewport?.bounds || !mapRef.current) {
+      return false;
+    }
+    // moving the map fires onMove, which writes the fitted view back into the
+    // viewport state the map is controlled by
+    mapRef.current.fitBounds(bookmarkViewport.bounds, {
+      duration: 0,
+      padding: 0,
+    });
+    return true;
+  };
+
   const dispatchHabMapChanges = (viewport) => {
     // trigger Redux dispatch function to fetch active grid squaresdata
     const payload = {
       latitude: viewport.latitude,
       longitude: viewport.longitude,
       zoom: viewport.zoom,
+      ...getMapBounds(),
     };
     dispatch(changeMapData(payload));
   };
@@ -240,9 +284,11 @@ export default function HabMap({ bookmarkViewport }) {
           {...viewport}
           mapLib={maplibregl}
           mapStyle="/positron-map-style.json"
-          onMove={(evt) => {
-            setViewport(evt.viewState);
-            dispatchHabMapChanges(evt.viewState);
+          onMove={(evt) => setViewport(evt.viewState)}
+          onLoad={() => {
+            if (!fitBookmarkBounds()) {
+              dispatchHabMapChanges(viewport);
+            }
           }}
           reuseMaps={true}
           style={{ height: "100vh", width: "100%" }}
