@@ -76,8 +76,10 @@ export const habMapDataSlice = createSlice({
       );
     },
     setAllFeatures(state, action) {
-      // set all active features to new array
-      state.activeFeatures = action.payload;
+      // set all active features to new array. Bookmarks saved before the open
+      // data windows were recorded hold null here, and everything that reads
+      // this list expects an array
+      state.activeFeatures = action.payload ?? [];
     },
     setHoveredGridSquare(state, action) {
       state.hoveredGridSquare = action.payload;

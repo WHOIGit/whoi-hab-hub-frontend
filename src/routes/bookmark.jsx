@@ -79,8 +79,9 @@ export default function Bookmark() {
           dispatch(changeAgreement({ value: bookmarkData.agreement }));
         }
 
-        // set Active Features
-        const featurePayload = bookmarkData.activeFeatures;
+        // set Active Features. Bookmarks made before the open data windows
+        // were saved have none, and open with no windows
+        const featurePayload = bookmarkData.activeFeatures ?? [];
         dispatch(setAllFeatures(featurePayload));
 
         // set Map Viewport. The center point and zoom are what older
