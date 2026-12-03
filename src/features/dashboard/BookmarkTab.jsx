@@ -30,6 +30,7 @@ import {
   selectMapBounds,
 } from "../hab-map/habMapDataSlice";
 import { selectAgreementOption } from "../agreement-filter/agreementFilterSlice";
+import { bookmarkDataUrl, bookmarkMapUrl } from "./bookmarkUrls";
 
 const StyledListItem = styled(ListItem)({
   paddingLeft: 0,
@@ -39,9 +40,6 @@ const StyledDivider = styled(Divider)(({ theme }) => ({
   marginTop: theme.spacing(1),
   marginBottom: theme.spacing(1),
 }));
-
-// eslint-disable-next-line no-undef
-const API_URL = import.meta.env.VITE_API_URL;
 
 const defaultTooltipText = "Copy to Clipboard";
 
@@ -109,11 +107,8 @@ export default function BookmarkTab() {
       console.log(data);
       const bookmark = {
         id: data.id,
-        mapUrl: `${window.location.protocol}//${window.location.hostname}/bookmark/${data.id}/`,
-        // the IFCB Bins the map view covers, from the API itself. The bookmark
-        // id stands in for the date, species, agreement and bounding box
-        // filters, so the link needs nothing else
-        dataUrl: `${API_URL}api/v2/ifcb-bins/?bookmark=${data.id}`,
+        mapUrl: bookmarkMapUrl(data.id),
+        dataUrl: bookmarkDataUrl(data.id),
       };
       setBookmarks([bookmark, ...bookmarks]);
       setIsLoaded(true);

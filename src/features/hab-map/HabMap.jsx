@@ -12,6 +12,7 @@ import IfcbBinLocationsLayer from "./IfcbBinLocationsLayer";
 import DisclaimerBox from "./DisclaimerBox";
 import MapLoadingIndicator from "./MapLoadingIndicator";
 import CurrentDateChip from "../date-filter/CurrentDateChip";
+import BookmarkApiChip from "../dashboard/BookmarkApiChip";
 import {
   selectInteractiveLayerIds,
   selectVisibleLayerIds,
@@ -260,6 +261,9 @@ export default function HabMap({ bookmarkViewport }) {
     <div>
       <div>
         <CurrentDateChip />
+      </div>
+      <div>
+        <BookmarkApiChip />
       </div>
       <div>
         <MapLoadingIndicator />

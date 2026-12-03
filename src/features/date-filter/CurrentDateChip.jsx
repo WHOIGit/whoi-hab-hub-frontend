@@ -23,6 +23,9 @@ export default function CurrentDateChip() {
         display: "flex",
         justifyContent: "center",
         alignItems: "center",
+        // the strip spans the whole width over the map, and nothing in it is
+        // clickable, so it hands its clicks to the map below
+        pointerEvents: "none",
         zIndex: 100,
       }}
     >

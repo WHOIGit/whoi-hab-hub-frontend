@@ -6,7 +6,8 @@ import {
   subscribeToPendingCount,
 } from "../../app/apiLoading";
 
-export default function MapLoadingIndicator() {
+// top leaves room for whatever chips are already stacked above the map
+export default function MapLoadingIndicator({ top = 48 }) {
   const pendingCount = useSyncExternalStore(
     subscribeToPendingCount,
     getPendingCount
@@ -21,7 +22,7 @@ export default function MapLoadingIndicator() {
       sx={{
         width: "100%",
         position: "absolute",
-        top: 48,
+        top: top,
         p: 1,
         display: "flex",
         justifyContent: "center",

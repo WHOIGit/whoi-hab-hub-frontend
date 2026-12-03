@@ -9,9 +9,18 @@ import logo from "../images/logo-habhub.png";
 export default function Header() {
   return (
     <Box sx={{ flexGrow: 1 }}>
-      <AppBar sx={{ boxShadow: "none" }} position="fixed" color="transparent">
+      {/* The bar is transparent and as tall as the logo, so it covers the top
+          of the map. It passes pointer events through to the map, and the
+          controls on it take back the clicks that are theirs */}
+      <AppBar
+        sx={{ boxShadow: "none", pointerEvents: "none" }}
+        position="fixed"
+        color="transparent"
+      >
         <Toolbar>
-          <HeaderDropdownMenu />
+          <Box sx={{ pointerEvents: "auto" }}>
+            <HeaderDropdownMenu />
+          </Box>
           <div>
             <img src={logo} alt="HABHub Logo" />
           </div>
